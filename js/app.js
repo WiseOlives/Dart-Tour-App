@@ -461,10 +461,16 @@ document.getElementById("playerForm").addEventListener("submit", async (e) => {
 
 // Boot
 (async () => {
-  if (state.pin) {
-    const { data } = await api.verifyPin(state.pin);
-    state.isAdmin = Boolean(data);
+  try {
+    if (state.pin) {
+      const { data } = await api.verifyPin(state.pin);
+      state.isAdmin = Boolean(data);
+    }
+    await loadAll();
+    subscribeRealtime(() => loadAll());
+  } catch (err) {
+    render();
+    const host = document.getElementById("view-tournament");
+    if (host) host.innerHTML = `<div class="card"><p class="error">${err.message || err}</p></div>`;
   }
-  await loadAll();
-  subscribeRealtime(() => loadAll());
 })();
