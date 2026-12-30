@@ -27,12 +27,10 @@ body {
 }
 .brand { display: flex; align-items: center; gap: 12px; }
 .nav-logo {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
-  border-radius: 8px;
   flex: 0 0 auto;
-  background: #fff;
   padding: 2px;
 }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
