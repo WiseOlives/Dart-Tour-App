@@ -1,3 +1,16 @@
+window.addEventListener("error", (e) => {
+  document.body.insertAdjacentHTML(
+    "afterbegin",
+    `<div style="position:fixed;inset:auto 8px 8px;z-index:9999;background:#5a1c20;color:#fff;padding:10px;border-radius:8px;font-size:12px;">ERR: ${e.message}</div>`
+  );
+});
+window.addEventListener("unhandledrejection", (e) => {
+  document.body.insertAdjacentHTML(
+    "afterbegin",
+    `<div style="position:fixed;inset:auto 8px 64px;z-index:9999;background:#5a1c20;color:#fff;padding:10px;border-radius:8px;font-size:12px;">REJ: ${e.reason?.message || e.reason}</div>`
+  );
+});
+
 import { APP_CONFIG } from "../config.js";
 import { t } from "./i18n.js";
 import { supabase, api, subscribeRealtime } from "./supabaseClient.js";
