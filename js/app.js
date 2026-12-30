@@ -14,11 +14,36 @@ const state = {
   enrolled: [],
   matches: [],
   activeTourId: null,
-  activeTab: "tournament"
+  activeTab: "tournament",
+  openPlayerStatsIds: new Set(),
+  showAllPlayerCols: false
 };
 
 const playerMap = () => new Map(state.players.map(p => [p.id, p]));
 const currentTour = () => state.tournaments.find(x => x.id === state.activeTourId) || state.tournaments[0] || null;
+
+const scrollSnapshot = new Map();
+
+function captureScroll(selector = ".table-wrap") {
+  scrollSnapshot.clear();
+  document.querySelectorAll(selector).forEach((el, idx) => {
+    scrollSnapshot.set(el.id || `wrap-${idx}`, {
+      left: el.scrollLeft,
+      top: el.scrollTop
+    });
+  });
+}
+
+function restoreScroll(selector = ".table-wrap") {
+  requestAnimationFrame(() => {
+    document.querySelectorAll(selector).forEach((el, idx) => {
+      const saved = scrollSnapshot.get(el.id || `wrap-${idx}`);
+      if (!saved) return;
+      el.scrollLeft = saved.left;
+      el.scrollTop = saved.top;
+    });
+  });
+}
 
 function applyLang() {
   document.documentElement.lang = state.lang;
@@ -28,7 +53,9 @@ function applyLang() {
   });
 }
 
-async function loadAll() {
+async function loadAll({ preserveScroll = true } = {}) {
+  if (preserveScroll) captureScroll();
+
   const [{ data: players }, { data: tours }] = await Promise.all([
     supabase.from("players").select("*").order("name"),
     supabase.from("tournaments").select("*").order("created_at", { ascending: false })
@@ -53,7 +80,17 @@ async function loadAll() {
     state.enrolled = [];
     state.matches = [];
   }
+
   render();
+  if (preserveScroll) restoreScroll();
+}
+
+let realtimeTimer = null;
+function scheduleRealtimeReload() {
+  clearTimeout(realtimeTimer);
+  realtimeTimer = setTimeout(() => {
+    loadAll({ preserveScroll: true });
+  }, 180);
 }
 
 function render() {
@@ -90,19 +127,21 @@ function renderTournamentView() {
     return `
       <div class="card">
         <h4>${t(state.lang, "groupsTitle")} ${g.name}</h4>
-        <table>
-          <thead><tr><th>#</th><th>${t(state.lang, "name")}</th><th>Pts</th><th>+/-</th></tr></thead>
-          <tbody>
-            ${rows.map((r, i) => `
-              <tr>
-                <td>${i + 1}</td>
-                <td>${pMap.get(r.playerId)?.name || "?"}</td>
-                <td>${r.pts}</td>
-                <td>${r.diff >= 0 ? `+${r.diff}` : r.diff}</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>${t(state.lang, "name")}</th><th>Pts</th><th>+/-</th></tr></thead>
+            <tbody>
+              ${rows.map((r, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${pMap.get(r.playerId)?.name || "?"}</td>
+                  <td>${r.pts}</td>
+                  <td>${r.diff >= 0 ? `+${r.diff}` : r.diff}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
       </div>`;
   }).join("");
 
@@ -125,7 +164,7 @@ function renderTournamentView() {
           <input type="number" min="0" data-match-a="${m.id}" value="${m.legs_a}" ${state.isAdmin ? "" : "disabled"} />
           <span>-</span>
           <input type="number" min="0" data-match-b="${m.id}" value="${m.legs_b}" ${state.isAdmin ? "" : "disabled"} />
-          ${state.isAdmin ? `<button class="btn" data-save-match="${m.id}">${t(state.lang, "save")}</button>` : ""}
+          ${state.isAdmin ? `<button type="button" class="btn" data-save-match="${m.id}">${t(state.lang, "save")}</button>` : ""}
         </div>
       </div>`;
   }).join("");
@@ -135,14 +174,14 @@ function renderTournamentView() {
       <div class="card">
         <h3>${tour.name} <span class="badge">${tour.status}</span></h3>
         <div class="controls edit-only" style="margin-bottom:10px;">
-          <button class="btn" id="btnGenGroups">${t(state.lang, "generateGroups")}</button>
-          <button class="btn" id="btnGenBracket">${t(state.lang, "generateBracket")}</button>
+          <button type="button" class="btn" id="btnGenGroups">${t(state.lang, "generateGroups")}</button>
+          <button type="button" class="btn" id="btnGenBracket">${t(state.lang, "generateBracket")}</button>
           <label style="flex-direction:row;align-items:center;gap:6px;">
-            <input type="checkbox" id="chkOdds" ${settings.oddsEnabled !== false ? "checked" : ""} />
+            <input type="checkbox" class="check" id="chkOdds" ${settings.oddsEnabled !== false ? "checked" : ""} />
             ${t(state.lang, "oddsEnabled")}
           </label>
           <label style="flex-direction:row;align-items:center;gap:6px;">
-            <input type="checkbox" id="chkSyncH2H" ${settings.syncStatsToGlobal !== false ? "checked" : ""} />
+            <input type="checkbox" class="check" id="chkSyncH2H" ${settings.syncStatsToGlobal !== false ? "checked" : ""} />
             ${t(state.lang, "syncGlobal")}
           </label>
         </div>
@@ -152,18 +191,20 @@ function renderTournamentView() {
       <div class="card">
         <h3>${t(state.lang, "oddsTitle")}</h3>
         ${oddsBoard.length ? `
-          <table>
-            <thead><tr><th>${t(state.lang, "name")}</th><th>%</th><th>Odds</th></tr></thead>
-            <tbody>
-              ${oddsBoard.map(x => `
-                <tr>
-                  <td>${x.player.name}</td>
-                  <td>${(x.prob * 100).toFixed(1)}%</td>
-                  <td><strong>${x.decimalOdds.toFixed(2)}</strong></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>${t(state.lang, "name")}</th><th>%</th><th>Odds</th></tr></thead>
+              <tbody>
+                ${oddsBoard.map(x => `
+                  <tr>
+                    <td>${x.player.name}</td>
+                    <td>${(x.prob * 100).toFixed(1)}%</td>
+                    <td><strong>${x.decimalOdds.toFixed(2)}</strong></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
         ` : `<p class="hint">${t(state.lang, "noData")}</p>`}
       </div>
     </div>
@@ -181,71 +222,158 @@ function renderPlayersView() {
   const host = document.getElementById("view-players");
   const tour = currentTour();
   const enrolledSet = new Set(state.enrolled.map(e => e.player_id));
+  const showTourCols = Boolean(state.isAdmin && tour);
+  const totalCols = showTourCols ? 8 : 6;
+  const noDataLabel = t(state.lang, "noData");
 
   host.innerHTML = `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>${t(state.lang, "tabPlayers")}</h3>
-        ${state.isAdmin ? `<button class="btn accent" id="btnNewPlayer">+ ${t(state.lang, "newPlayer")}</button>` : ""}
+    <div id="playersCard" class="card players-card ${state.showAllPlayerCols ? "show-all-cols" : ""}">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h3 style="margin:0;">${t(state.lang, "tabPlayers")}</h3>
+        <div class="controls">
+          <button type="button" class="btn ghost" id="btnToggleAllCols" aria-pressed="${state.showAllPlayerCols}">
+            ${state.showAllPlayerCols ? "Kompakt mobilvy" : "Visa alla kolumner"}
+          </button>
+          ${state.isAdmin ? `<button type="button" class="btn accent" id="btnNewPlayer">+ ${t(state.lang, "newPlayer")}</button>` : ""}
+        </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>${t(state.lang, "name")}</th>
-            <th>${t(state.lang, "avg3")}</th>
-            <th>${t(state.lang, "highCo")}</th>
-            <th>${t(state.lang, "doubles")}</th>
-            <th>${t(state.lang, "max180")}</th>
-            <th>${t(state.lang, "form")}</th>
-            ${state.isAdmin && tour ? `<th>In Tour</th><th></th>` : ""}
-          </tr>
-        </thead>
-        <tbody>
-          ${state.players.map(p => `
+
+      <div id="playersTableWrap" class="table-wrap">
+        <table class="players-table">
+          <thead>
             <tr>
-              <td><strong>${p.name}</strong> ${p.nickname ? `<small class="hint">"${p.nickname}"</small>` : ""}</td>
-              <td>${p.avg_3dart ?? t(state.lang, "noData")}</td>
-              <td>${p.highest_checkout ?? t(state.lang, "noData")}</td>
-              <td>${p.doubles_pct ?? t(state.lang, "noData")}</td>
-              <td>${p.max_180s ?? t(state.lang, "noData")}</td>
-              <td>${p.form_rating ?? t(state.lang, "noData")}</td>
-              ${state.isAdmin && tour ? `
-                <td><input type="checkbox" data-enroll="${p.id}" ${enrolledSet.has(p.id) ? "checked" : ""} /></td>
-                <td class="controls">
-                  <button class="btn ghost" data-edit-player="${p.id}">Edit</button>
-                  <button class="btn danger" data-del-player="${p.id}">×</button>
-                </td>
-              ` : ""}
+              <th>${t(state.lang, "name")}</th>
+              <th class="col-secondary">${t(state.lang, "avg3")}</th>
+              <th class="col-secondary">${t(state.lang, "highCo")}</th>
+              <th class="col-secondary">${t(state.lang, "doubles")}</th>
+              <th class="col-secondary">${t(state.lang, "max180")}</th>
+              <th class="col-secondary">${t(state.lang, "form")}</th>
+              ${showTourCols ? `<th>In Tour</th><th>Åtgärd</th>` : ""}
             </tr>
-          `).join("")}
-        </tbody>
-      </table>
+          </thead>
+          <tbody id="playersBody">
+            ${state.players.map(p => {
+              const avg = p.avg_3dart ?? noDataLabel;
+              const co = p.highest_checkout ?? noDataLabel;
+              const dbl = p.doubles_pct ?? noDataLabel;
+              const s180 = p.max_180s ?? noDataLabel;
+              const form = p.form_rating ?? noDataLabel;
+              const isOpen = state.openPlayerStatsIds.has(p.id);
+              const isEnrolled = enrolledSet.has(p.id);
+
+              return `
+                <tr data-player-id="${p.id}">
+                  <td>
+                    <button type="button" class="player-btn" data-open-player="${p.id}" style="background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;">
+                      ${p.name}
+                      ${p.nickname ? `<small class="hint" style="display:block;">"${p.nickname}"</small>` : ""}
+                    </button>
+                  </td>
+                  <td class="col-secondary">${avg}</td>
+                  <td class="col-secondary">${co}</td>
+                  <td class="col-secondary">${dbl}</td>
+                  <td class="col-secondary">${s180}</td>
+                  <td class="col-secondary">${form}</td>
+                  ${showTourCols ? `
+                    <td>
+                      <input type="checkbox" class="check" data-enroll="${p.id}" ${isEnrolled ? "checked" : ""} aria-label="In Tour ${p.name}" />
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <button type="button" class="btn ghost btn-stats-toggle" data-stats-id="${p.id}">${isOpen ? "Dölj" : "Stats"}</button>
+                        <button type="button" class="btn ghost" data-edit-player="${p.id}">Edit</button>
+                        <button type="button" class="btn danger" data-del-player="${p.id}">×</button>
+                      </div>
+                    </td>
+                  ` : ""}
+                </tr>
+                <tr class="stats-detail-row ${isOpen ? "open" : ""}" data-stats-row="${p.id}">
+                  <td colspan="${totalCols}">
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:0.84rem;color:var(--muted);">
+                      <div>${t(state.lang, "avg3")}: <strong style="color:var(--text);">${avg}</strong></div>
+                      <div>${t(state.lang, "highCo")}: <strong style="color:var(--text);">${co}</strong></div>
+                      <div>${t(state.lang, "doubles")}: <strong style="color:var(--text);">${dbl}</strong></div>
+                      <div>${t(state.lang, "max180")}: <strong style="color:var(--text);">${s180}</strong></div>
+                      <div>${t(state.lang, "form")}: <strong style="color:var(--text);">${form}</strong></div>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 
+  document.getElementById("btnToggleAllCols")?.addEventListener("click", () => {
+    captureScroll("#playersTableWrap");
+    state.showAllPlayerCols = !state.showAllPlayerCols;
+    renderPlayersView();
+    restoreScroll("#playersTableWrap");
+  });
+
   document.getElementById("btnNewPlayer")?.addEventListener("click", () => openPlayerDialog(null));
-  host.querySelectorAll("[data-edit-player]").forEach(btn =>
-    btn.addEventListener("click", () => openPlayerDialog(state.players.find(p => p.id === btn.dataset.editPlayer)))
-  );
-  host.querySelectorAll("[data-del-player]").forEach(btn =>
-    btn.addEventListener("click", async () => {
-      await api.deletePlayer(state.pin, btn.dataset.delPlayer);
-      await loadAll();
-    })
-  );
-  host.querySelectorAll("[data-enroll]").forEach(chk =>
-    chk.addEventListener("change", async () => {
-      const next = new Set(enrolledSet);
-      if (chk.checked) next.add(chk.dataset.enroll);
-      else next.delete(chk.dataset.enroll);
-      const entries = [...next].map((player_id, i) => ({
-        player_id,
-        seed_group: String.fromCharCode(65 + (i % 2))
-      }));
-      await api.setTournamentPlayers(state.pin, tour.id, entries);
-      await loadAll();
-    })
-  );
+
+  const tbody = document.getElementById("playersBody");
+  tbody?.addEventListener("click", async (e) => {
+    const statsBtn = e.target.closest("[data-stats-id]");
+    if (statsBtn) {
+      const id = statsBtn.dataset.statsId;
+      const detailRow = tbody.querySelector(`tr[data-stats-row="${id}"]`);
+      if (state.openPlayerStatsIds.has(id)) {
+        state.openPlayerStatsIds.delete(id);
+        detailRow?.classList.remove("open");
+        statsBtn.textContent = "Stats";
+      } else {
+        state.openPlayerStatsIds.add(id);
+        detailRow?.classList.add("open");
+        statsBtn.textContent = "Dölj";
+      }
+      return;
+    }
+
+    const editBtn = e.target.closest("[data-edit-player]");
+    if (editBtn) {
+      const player = state.players.find(p => p.id === editBtn.dataset.editPlayer);
+      if (player) openPlayerDialog(player);
+      return;
+    }
+
+    const openBtn = e.target.closest("[data-open-player]");
+    if (openBtn) {
+      const player = state.players.find(p => p.id === openBtn.dataset.openPlayer);
+      if (player) openPlayerDialog(player);
+      return;
+    }
+
+    const delBtn = e.target.closest("[data-del-player]");
+    if (delBtn) {
+      const id = delBtn.dataset.delPlayer;
+      state.openPlayerStatsIds.delete(id);
+      await api.deletePlayer(state.pin, id);
+      await loadAll({ preserveScroll: true });
+    }
+  });
+
+  tbody?.addEventListener("change", async (e) => {
+    const chk = e.target.closest("[data-enroll]");
+    if (!chk || !tour) return;
+
+    const playerId = chk.dataset.enroll;
+    const nextIds = new Set(state.enrolled.map(x => x.player_id));
+    if (chk.checked) nextIds.add(playerId);
+    else nextIds.delete(playerId);
+
+    const entries = [...nextIds].map((player_id, i) => ({
+      player_id,
+      seed_group: String.fromCharCode(65 + (i % 2))
+    }));
+
+    state.enrolled = entries.map(x => ({ tournament_id: tour.id, ...x }));
+    await api.setTournamentPlayers(state.pin, tour.id, entries);
+    await loadAll({ preserveScroll: true });
+  });
 }
 
 function renderHubView() {
@@ -264,7 +392,7 @@ function renderHubView() {
             </select>
           </label>
           <label style="flex-direction:row;align-items:center;gap:6px;margin-top:18px;">
-            <input type="checkbox" name="thirdPlaceMatch" checked />
+            <input type="checkbox" class="check" name="thirdPlaceMatch" checked />
             ${t(state.lang, "thirdPlace")}
           </label>
           <button type="submit" class="btn accent">${t(state.lang, "createTour")}</button>
@@ -273,21 +401,23 @@ function renderHubView() {
 
       <div class="card">
         <h3>Tournaments</h3>
-        <table>
-          <thead><tr><th>Name</th><th>Status</th><th>Link</th><th></th></tr></thead>
-          <tbody>
-            ${state.tournaments.map(tr => `
-              <tr>
-                <td>${tr.name}</td>
-                <td><span class="badge">${tr.status}</span></td>
-                <td><code>?t=${tr.slug}</code></td>
-                <td>
-                  <button class="btn danger" data-del-tour="${tr.id}">${t(state.lang, "deleteTour")}</button>
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Status</th><th>Link</th><th></th></tr></thead>
+            <tbody>
+              ${state.tournaments.map(tr => `
+                <tr>
+                  <td>${tr.name}</td>
+                  <td><span class="badge">${tr.status}</span></td>
+                  <td><code>?t=${tr.slug}</code></td>
+                  <td>
+                    <button type="button" class="btn danger" data-del-tour="${tr.id}">${t(state.lang, "deleteTour")}</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   `;
@@ -308,7 +438,7 @@ function renderHubView() {
       }
     });
     if (data?.id) state.activeTourId = data.id;
-    await loadAll();
+    await loadAll({ preserveScroll: false });
   });
 
   host.querySelectorAll("[data-del-tour]").forEach(btn =>
@@ -316,7 +446,7 @@ function renderHubView() {
       if (!confirm(t(state.lang, "deleteConfirm"))) return;
       await api.deleteTournament(state.pin, btn.dataset.delTour);
       if (state.activeTourId === btn.dataset.delTour) state.activeTourId = null;
-      await loadAll();
+      await loadAll({ preserveScroll: false });
     })
   );
 }
@@ -330,7 +460,7 @@ function bindTournamentActions(tour) {
     const groupMatches = buildGroupMatches(groups);
     await api.upsertTournament(state.pin, { ...tour, status: "groups", groups });
     await api.replaceMatches(state.pin, tour.id, groupMatches);
-    await loadAll();
+    await loadAll({ preserveScroll: true });
   });
 
   document.getElementById("btnGenBracket")?.addEventListener("click", async () => {
@@ -338,7 +468,7 @@ function bindTournamentActions(tour) {
     const groupOnly = state.matches.filter(m => m.stage === "group");
     await api.upsertTournament(state.pin, { ...tour, status: "knockout" });
     await api.replaceMatches(state.pin, tour.id, [...groupOnly, ...ko]);
-    await loadAll();
+    await loadAll({ preserveScroll: true });
   });
 
   document.getElementById("chkOdds")?.addEventListener("change", async (e) => {
@@ -346,7 +476,7 @@ function bindTournamentActions(tour) {
       ...tour,
       settings: { ...(tour.settings || {}), oddsEnabled: e.target.checked }
     });
-    await loadAll();
+    await loadAll({ preserveScroll: true });
   });
 
   document.getElementById("chkSyncH2H")?.addEventListener("change", async (e) => {
@@ -354,7 +484,7 @@ function bindTournamentActions(tour) {
       ...tour,
       settings: { ...(tour.settings || {}), syncStatsToGlobal: e.target.checked }
     });
-    await loadAll();
+    await loadAll({ preserveScroll: true });
   });
 
   document.querySelectorAll("[data-save-match]").forEach(btn => {
@@ -377,7 +507,7 @@ function bindTournamentActions(tour) {
           await api.upsertPlayer(state.pin, { ...winner, h2h });
         }
       }
-      await loadAll();
+      await loadAll({ preserveScroll: true });
     });
   });
 }
@@ -409,7 +539,7 @@ document.getElementById("btnAudience").addEventListener("click", () => {
 
 document.getElementById("tourSelect").addEventListener("change", async (e) => {
   state.activeTourId = e.target.value;
-  await loadAll();
+  await loadAll({ preserveScroll: false });
 });
 
 document.querySelectorAll(".tab").forEach(tab => {
@@ -456,7 +586,7 @@ document.getElementById("playerForm").addEventListener("submit", async (e) => {
     h2h: existing?.h2h || {}
   });
   document.getElementById("playerDialog").close();
-  await loadAll();
+  await loadAll({ preserveScroll: true });
 });
 
 // Boot
@@ -466,8 +596,8 @@ document.getElementById("playerForm").addEventListener("submit", async (e) => {
       const { data } = await api.verifyPin(state.pin);
       state.isAdmin = Boolean(data);
     }
-    await loadAll();
-    subscribeRealtime(() => loadAll());
+    await loadAll({ preserveScroll: false });
+    subscribeRealtime(() => scheduleRealtimeReload());
   } catch (err) {
     render();
     const host = document.getElementById("view-tournament");
