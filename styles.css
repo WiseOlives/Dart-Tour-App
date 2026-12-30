@@ -1,47 +1,127 @@
 :root {
-  --bg: #0c1110;
-  --surface: #151d1b;
-  --surface-2: #1d2724;
-  --border: #2c3b37;
-  --text: #f3f6f4;
-  --muted: #9fb0a8;
-  --crimson: #d9383a;
-  --green: #1ea653;
-  --gold: #e0b14b;
+  --bg: #140c09;
+  --surface: rgba(42, 24, 17, 0.78);
+  --surface-2: rgba(24, 13, 9, 0.84);
+  --border: rgba(226, 186, 126, 0.24);
+  --border-strong: rgba(235, 198, 138, 0.48);
+  --text: #f6efe4;
+  --muted: #c7b8a3;
+  --crimson: #c93842;
+  --green: #2b8a5b;
+  --gold: #d4a45a;
 }
 
 * { box-sizing: border-box; }
-body {
+
+html, body {
   margin: 0;
   min-height: 100dvh;
   overflow-x: hidden;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  background: radial-gradient(circle at 50% -10%, #192b24, var(--bg) 55%);
+  font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background-color: var(--bg);
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  position: relative;
+  background:
+    radial-gradient(ellipse 80% 48% at 16% 6%, rgba(212, 164, 90, 0.18), transparent 62%),
+    radial-gradient(ellipse 62% 44% at 88% 12%, rgba(168, 52, 46, 0.20), transparent 60%),
+    radial-gradient(ellipse 72% 55% at 50% 94%, rgba(43, 138, 91, 0.12), transparent 68%),
+    repeating-linear-gradient(
+      92deg,
+      rgba(56, 30, 20, 0.24) 0px,
+      rgba(32, 16, 11, 0.36) 18px,
+      rgba(70, 38, 24, 0.19) 38px,
+      rgba(24, 12, 8, 0.44) 64px
+    ),
+    linear-gradient(180deg, #1d100c 0%, #140b08 55%, #0c0605 100%);
 }
 
 .topbar {
-  display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
-  padding: 14px 20px; border-bottom: 1px solid var(--border); background: rgba(12, 17, 16, 0.9);
-  position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(20, 11, 8, 0.88);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(16px) saturate(125%);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
 }
-.brand { display: flex; align-items: center; gap: 12px; }
-.nav-logo {
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Behåller Oche-Logo.png i kompakt menyformat utan vit ram */
+.topbar .brand .nav-logo {
+  display: block;
   width: 38px;
   height: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  max-height: 38px;
   object-fit: contain;
-  flex: 0 0 auto;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 164, 90, 0.55);
+  box-shadow: 0 0 18px rgba(212, 164, 90, 0.2);
+  flex: 0 0 38px;
   padding: 2px;
+  background: rgba(20, 11, 8, 0.65);
 }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-.container { max-width: 1240px; margin: 0 auto; padding: 16px; }
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-.tab {
-  background: var(--surface); color: var(--muted); border: 1px solid var(--border);
-  padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
+.brand strong {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  color: #faf3e6;
 }
-.tab.active { background: var(--surface-2); color: var(--text); border-color: var(--crimson); }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tab {
+  background: rgba(26, 15, 11, 0.78);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 9px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
+}
+
+.tab.active {
+  color: var(--text);
+  border-color: rgba(212, 164, 90, 0.8);
+  background: linear-gradient(180deg, rgba(201, 56, 66, 0.24), rgba(212, 164, 90, 0.14));
+  box-shadow: inset 0 1px 0 rgba(248, 224, 182, 0.22);
+}
 
 .view { display: none; }
 .view.active { display: block; }
@@ -49,76 +129,168 @@ body {
 
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+
 .card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(165deg, rgba(58, 34, 24, 0.64) 0%, rgba(25, 14, 10, 0.86) 100%);
+  backdrop-filter: blur(16px) saturate(125%);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+  border: 1px solid var(--border);
+  border-radius: 18px 24px 16px 22px;
+  padding: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 214, 162, 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.56);
 }
-.card h3, .card h4 { margin: 0 0 10px; }
 
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-.card { overflow: hidden; }
-/* I tabellsektionen (ersätter dubbletten + global .card table) */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 14px 20px 12px 18px;
+  border: 1px dashed rgba(212, 164, 90, 0.22);
+  pointer-events: none;
+}
 
-/* Tillfällig fallback för tabeller som saknar .table-wrap */
+.card h3, .card h4 {
+  margin: 0 0 10px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.5rem;
+  color: #faf3e6;
+}
+
+.group-card {
+  border-radius: 16px;
+  border: 1px solid rgba(226, 186, 126, 0.2);
+  background: rgba(16, 9, 6, 0.68);
+  padding: 14px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .table-scroll-fallback {
   display: block;
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+
 th, td {
   padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(226, 186, 126, 0.14);
   text-align: left;
   white-space: nowrap;
 }
 
 @media (max-width: 640px) {
-  th, td {
-    padding: 8px 6px;
-  }
+  th, td { padding: 8px 6px; }
 }
 
-th { color: var(--muted); font-weight: 600; }
+th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+.player-nick {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #faf3e6;
+}
+
+.player-name {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
 
 .btn {
-  border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
-  font-weight: 600; cursor: pointer; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(64, 38, 26, 0.58), rgba(32, 18, 13, 0.78));
+  transition: border-color 180ms ease;
 }
-.btn.accent { background: var(--crimson); border-color: var(--crimson); }
-.btn.danger { background: #5a1c20; border-color: var(--crimson); }
-.btn.ghost { background: transparent; }
+
+.btn:hover { border-color: var(--border-strong); }
+
+.btn.accent {
+  background: linear-gradient(135deg, #d6404a 0%, #9b222c 100%);
+  border-color: rgba(247, 207, 166, 0.32);
+  box-shadow: 0 8px 24px rgba(155, 34, 44, 0.38);
+}
+
+.btn.danger {
+  background: rgba(128, 26, 34, 0.48);
+  border-color: rgba(201, 56, 66, 0.55);
+  color: #ffd6da;
+}
+
+.btn.ghost { background: rgba(26, 15, 11, 0.55); }
 
 .badge {
-  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem;
-  background: var(--surface-2); border: 1px solid var(--border); color: var(--gold);
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: rgba(212, 164, 90, 0.14);
+  border: 1px solid rgba(212, 164, 90, 0.44);
+  color: #edd5a8;
 }
+
 .match-row {
-  display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
-  padding: 10px 0; border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(226, 186, 126, 0.14);
 }
+
 .score-inputs { display: flex; gap: 6px; align-items: center; }
-.score-inputs input { width: 52px; text-align: center; }
+.score-inputs input { width: 56px; height: 38px; text-align: center; border-radius: 10px; }
+
 input, select {
-  background: var(--bg); color: var(--text); border: 1px solid var(--border);
-  border-radius: 6px; padding: 7px 9px;
+  background: rgba(15, 8, 6, 0.85);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 9px;
 }
+
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
-.error { color: #ff7b7d; min-height: 1.2em; }
+.error { color: #ff9ca2; min-height: 1.2em; }
 .hint { color: var(--muted); font-size: 0.82rem; }
 
 dialog.dialog {
-  background: var(--surface);
+  background: linear-gradient(165deg, rgba(58, 34, 24, 0.94) 0%, rgba(22, 12, 9, 0.98) 100%);
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
   padding: 18px;
   width: min(92vw, 440px);
   max-width: 92vw;
 }
+
 dialog.dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(3px);
+  background: rgba(6, 3, 2, 0.78);
+  backdrop-filter: blur(4px);
 }
+
 dialog.dialog menu {
   display: flex;
   justify-content: flex-end;
@@ -126,46 +298,43 @@ dialog.dialog menu {
   padding: 0;
   margin: 14px 0 0;
 }
-dialog.dialog input {
-  width: 100%;
-  margin-top: 6px;
-}
 
-/* Audience / TV Mode */
+dialog.dialog input { width: 100%; margin-top: 6px; }
+
 body.audience-mode .admin-only,
 body.audience-mode .edit-only,
 body.audience-mode #btnAdmin,
 body.audience-mode .tabs { display: none !important; }
 body.audience-mode .card { font-size: 1.08rem; }
 
-/* Checkbox i temat */
 input[type="checkbox"].check {
   appearance: none;
   -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 1.5px solid var(--border);
-  background: var(--bg);
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 164, 90, 0.48);
+  background: rgba(18, 10, 7, 0.84);
   display: inline-grid;
   place-content: center;
   cursor: pointer;
   vertical-align: middle;
   flex-shrink: 0;
 }
+
 input[type="checkbox"].check:checked {
-  background: var(--green);
-  border-color: var(--green);
+  background: linear-gradient(135deg, #329b68, #1d6442);
+  border-color: rgba(190, 240, 212, 0.52);
 }
+
 input[type="checkbox"].check:checked::before {
   content: "✓";
-  color: #fff;
+  color: #f6fff9;
   font-size: 13px;
   font-weight: 700;
   line-height: 1;
 }
 
-/* Edit / Stats / × på samma rad */
 .row-actions {
   display: inline-flex;
   flex-wrap: nowrap;
@@ -174,7 +343,6 @@ input[type="checkbox"].check:checked::before {
   white-space: nowrap;
 }
 
-/* Mobil-kompakt spelarlista + utfällbar stats-rad */
 .btn-stats-toggle { display: none; }
 .stats-detail-row { display: none; }
 .stats-detail-row.open { display: table-row; }
@@ -184,26 +352,11 @@ input[type="checkbox"].check:checked::before {
   padding: 10px 12px;
 }
 
-.card.players-card table {
-  display: table;
-  overflow-x: visible;
-}
-
-.table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.table-wrap > table {
-  display: table;
-  width: 100%;
-}
-
+.card.players-card table { display: table; overflow-x: visible; }
+.table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-wrap > table { display: table; width: 100%; }
 .card.players-card .table-wrap { overflow-x: hidden; }
-.card.players-card.show-all-cols .table-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
+.card.players-card.show-all-cols .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 @media (max-width: 640px) {
   .card.players-card .col-secondary { display: none; }
