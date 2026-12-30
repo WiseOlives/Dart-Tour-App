@@ -54,7 +54,10 @@ body {
 
 table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .card { overflow: hidden; }
-.card table {
+/* I tabellsektionen (ersätter dubbletten + global .card table) */
+
+/* Tillfällig fallback för tabeller som saknar .table-wrap */
+.table-scroll-fallback {
   display: block;
   width: 100%;
   overflow-x: auto;
@@ -66,7 +69,16 @@ th, td {
   text-align: left;
   white-space: nowrap;
 }
-th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+
+@media (max-width: 640px) {
+  th, td {
+    padding: 8px 6px;
+  }
+}
+
+.stats-detail-row td {
+  white-space: normal;
+}
 th { color: var(--muted); font-weight: 600; }
 
 .btn {
@@ -126,3 +138,78 @@ body.audience-mode .edit-only,
 body.audience-mode #btnAdmin,
 body.audience-mode .tabs { display: none !important; }
 body.audience-mode .card { font-size: 1.08rem; }
+
+/* Checkbox i temat */
+input[type="checkbox"].check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+input[type="checkbox"].check:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+input[type="checkbox"].check:checked::before {
+  content: "✓";
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Edit / Stats / × på samma rad */
+.row-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Mobil-kompakt spelarlista + utfällbar stats-rad */
+.btn-stats-toggle { display: none; }
+.stats-detail-row { display: none; }
+.stats-detail-row.open { display: table-row; }
+.stats-detail-row td {
+  background: var(--surface-2);
+  white-space: normal;
+  padding: 10px 12px;
+}
+
+.card.players-card table {
+  display: table;
+  overflow-x: visible;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-wrap > table {
+  display: table;
+  width: 100%;
+}
+
+.card.players-card .table-wrap { overflow-x: hidden; }
+.card.players-card.show-all-cols .table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .card.players-card .col-secondary { display: none; }
+  .card.players-card .btn-stats-toggle { display: inline-flex; }
+}
+
+.card.players-card.show-all-cols .col-secondary { display: table-cell; }
+.card.players-card.show-all-cols .stats-detail-row.open { display: none; }
