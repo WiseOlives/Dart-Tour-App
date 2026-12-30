@@ -35,6 +35,9 @@ const state = {
 const playerMap = () => new Map(state.players.map(p => [p.id, p]));
 const currentTour = () => state.tournaments.find(x => x.id === state.activeTourId) || state.tournaments[0] || null;
 
+const fmtPct = (v) => Number.isFinite(Number(v)) ? `${(Number(v) * 100).toFixed(1)}%` : "—";
+const fmtOdds = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v).toFixed(2) : "—";
+
 const scrollSnapshot = new Map();
 
 function captureScroll(selector = ".table-wrap") {
@@ -124,6 +127,7 @@ function renderTournamentView() {
   const host = document.getElementById("view-tournament");
   const tour = currentTour();
   if (!tour) {
+    console.log("ODDS_DEBUG", oddsBoard.map(x => ({ id: x.player?.id, prob: x.prob, odds: x.decimalOdds })));
     host.innerHTML = `<div class="card"><p>${t(state.lang, "hubSubtitle")}</p></div>`;
     return;
   }
@@ -164,7 +168,7 @@ function renderTournamentView() {
     let oddsBadge = "";
     if (settings.oddsEnabled !== false && a && b) {
       const o = computeMatchDecimalOdds(a, b, enrolledPlayers, state.matches, settings);
-      oddsBadge = `<span class="badge">${o.oddsA.toFixed(2)} / ${o.oddsB.toFixed(2)}</span>`;
+      oddsBadge = `<span class="badge">${fmtOdds(o.oddsA)} / ${fmtOdds(o.oddsB)}</span>`;
     }
     return `
       <div class="match-row">
@@ -210,9 +214,9 @@ function renderTournamentView() {
               <tbody>
                 ${oddsBoard.map(x => `
                   <tr>
-                    <td>${x.player.name}</td>
-                    <td>${(x.prob * 100).toFixed(1)}%</td>
-                    <td><strong>${x.decimalOdds.toFixed(2)}</strong></td>
+                    <td>${x.player?.name || "?"}</td>
+                    <td>${fmtPct(x.prob)}</td>
+                    <td><strong>${fmtOdds(x.decimalOdds)}</strong></td>
                   </tr>
                 `).join("")}
               </tbody>
