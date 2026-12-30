@@ -126,16 +126,6 @@ export function computeMatchDecimalOdds(playerA, playerB, allPlayers, matches, s
   };
 }
 
-  const pA = 1 / (1 + Math.exp(-logitDiff));
-  const pB = 1 - pA;
-  return {
-    probA: pA,
-    probB: pB,
-    oddsA: Number((1 / Math.max(pA, 0.02)).toFixed(2)),
-    oddsB: Number((1 / Math.max(pB, 0.02)).toFixed(2))
-  };
-}
-
 export function computeTournamentWinnerOdds(players, matches, settings) {
   const safePlayers = (players || []).filter(p => p && p.id != null);
   if (!safePlayers.length) return [];
