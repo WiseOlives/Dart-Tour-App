@@ -127,7 +127,6 @@ function renderTournamentView() {
   const host = document.getElementById("view-tournament");
   const tour = currentTour();
   if (!tour) {
-    console.log("ODDS_DEBUG", oddsBoard.map(x => ({ id: x.player?.id, prob: x.prob, odds: x.decimalOdds })));
     host.innerHTML = `<div class="card"><p>${t(state.lang, "hubSubtitle")}</p></div>`;
     return;
   }
@@ -138,6 +137,8 @@ function renderTournamentView() {
   const oddsBoard = settings.oddsEnabled !== false
     ? computeTournamentWinnerOdds(enrolledPlayers, state.matches, settings)
     : [];
+    
+    console.log("ODDS_DEBUG", oddsBoard.map(x => ({ id: x.player?.id, prob: x.prob, odds: x.decimalOdds })));
 
   const groupCards = (tour.groups || []).map(g => {
     const rows = computeStandings(g.playerIds || [], state.matches);
