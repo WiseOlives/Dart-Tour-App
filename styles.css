@@ -26,10 +26,14 @@ body {
   position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px);
 }
 .brand { display: flex; align-items: center; gap: 12px; }
-.bull-ring {
-  width: 28px; height: 28px; border-radius: 50%;
-  background: radial-gradient(circle, var(--crimson) 0 32%, var(--green) 33% 62%, #111 63% 78%, #eee 79% 100%);
-  box-shadow: 0 0 0 2px var(--border);
+.nav-logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 8px;
+  flex: 0 0 auto;
+  background: #fff;
+  padding: 2px;
 }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
@@ -76,9 +80,6 @@ th, td {
   }
 }
 
-.stats-detail-row td {
-  white-space: normal;
-}
 th { color: var(--muted); font-weight: 600; }
 
 .btn {
